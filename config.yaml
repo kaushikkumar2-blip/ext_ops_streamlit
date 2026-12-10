@@ -1,0 +1,56 @@
+site:
+  base_url: "http://fdp.fkinternal.com"
+  query_url: "http://fdp.fkinternal.com/query"
+
+browser:
+  profile_dir: ".chrome_profile"
+  headless: false
+  timeout_ms: 60000
+
+login:
+  username_selector: "input[name='username'], #username"
+  password_selector: "input[name='password'], #password"
+  idp_dropdown_selector: "select"
+  idp_value: "Flipkart LDAP"
+  submit_selector: "button[type='submit'], input[type='submit']"
+  post_login_timeout_ms: 180000
+
+api:
+  base_url: "http://fdp.fkinternal.com/p/fdp/lens/lensapi/queryapi"
+  source_name: "BIGQUERY"
+  queue_name: "fulfillment_adhoc"
+  team_name: "core-logistics-t"
+  max_wait_seconds: 900
+  poll_interval_seconds: 15
+
+jobs:
+  delivered:
+    sql_file: "queries/ext_delivered_last30d.sql"
+    output_csv: "data/ext_delivered_last30d.csv"
+    archive_prefix: "ext_delivered_last30d"
+  pendency:
+    sql_file: "queries/ext_open_pendency_pivot_sep_nov.sql"
+    output_csv: "data/ext_open_pendency_pivot.csv"
+    archive_prefix: "ext_open_pendency_pivot"
+
+paths:
+  dod_csv: "data/ext_pendency_dod_daily.csv"
+  metadata_json: "data/metadata.json"
+  archive_dir: "data/archive"
+
+# Manual NL forward delivered overrides (Delivered + Delivery_Update combined ops counts)
+# Applied automatically after pulling ext_delivered_last30d.sql so hist lag does not overwrite them.
+overrides:
+  nl_forward_delivered:
+    "2026-12-02": 155528
+    "2026-12-03": 160842
+    "2026-12-04": 161021
+    "2026-12-05": 156879
+    "2026-12-06": 145196
+
+github:
+  enabled: false
+  branch: "main"
+  remote: "origin"
+  repo_path: "."
+  commit_message: "chore: refresh EXT ops dashboard data ({date})"
