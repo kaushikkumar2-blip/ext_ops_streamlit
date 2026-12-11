@@ -32,17 +32,43 @@ nl_fwd_del AS (
               AND CAST(FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)) AS INT64)
     GROUP BY shipment_delivered_at_date_key
 ),
+-- NL RTO to seller: FM return-request histories (dispatched_to_seller) + tracking-id client filter
 nl_rto_del AS (
+    WITH bounds AS (
+        SELECT
+            CAST(FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 30 DAY)) AS INT64) AS start_key,
+            CAST(FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)) AS INT64) AS end_key
+    ),
+    dispatched AS (
+        SELECT
+            data.returnRequest_id AS return_request_id,
+            CAST(FORMAT_DATETIME('%Y%m%d', data.updatedAt) AS INT64) AS reporting_date_key
+        FROM bigfoot_snapshot.dart_wsr_scp_ekl_firstmilereturnrequesthistories_1_view_total
+        CROSS JOIN bounds b
+        WHERE data.newStatus = 'dispatched_to_seller'
+          AND CAST(FORMAT_DATETIME('%Y%m%d', data.updatedAt) AS INT64) BETWEEN b.start_key AND b.end_key
+        GROUP BY data.returnRequest_id, reporting_date_key
+    ),
+    fm_req AS (
+        SELECT
+            data.id AS return_request_id,
+            ANY_VALUE(data.returnTrackingId) AS return_tracking_id,
+            ANY_VALUE(data.returntype) AS return_type
+        FROM bigfoot_snapshot.dart_wsr_scp_ekl_firstmilereturnrequests_1_view_total
+        GROUP BY data.id
+    )
     SELECT
-        rto_complete_date_key AS reporting_date_key,
-        COUNT(DISTINCT vendor_tracking_id) AS rto_delivered_count
-    FROM bigfoot_external_neo.scp_fsgde_ns__externalisation_base_l0_scala_fact
-    WHERE seller_type NOT IN ('Non-FA','FA','WSR','MYN','MYS','FKW','FKH','MYE','MP_FBF_SELLER','MP_NON_FBF_SELLER','SF2','SF3','SF4')
-      AND LOWER(ekl_shipment_type) IN ('approved_rto', 'unapproved_rto')
-      AND rto_complete_date_key
-          BETWEEN CAST(FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 30 DAY)) AS INT64)
-              AND CAST(FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)) AS INT64)
-    GROUP BY rto_complete_date_key
+        d.reporting_date_key,
+        COUNT(DISTINCT f.return_tracking_id) AS rto_delivered_count
+    FROM dispatched d
+    INNER JOIN fm_req f ON d.return_request_id = f.return_request_id
+    WHERE UPPER(CAST(f.return_type AS STRING)) = 'RTO'
+      AND SUBSTR(f.return_tracking_id, 1, 3) NOT IN (
+          'Non', 'FA', 'WSR', 'MYN', 'MYS', 'FKW', 'FKH', 'MYE',
+          'MP_', 'SF2', 'SF4', 'SF6', 'SF7', 'FMP', 'FKM'
+      )
+      AND NOT REGEXP_CONTAINS(SUBSTR(f.return_tracking_id, 1, 3), r'^[0-9]+$')
+    GROUP BY d.reporting_date_key
 ),
 large_ph_in AS (
     SELECT

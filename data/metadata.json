@@ -1,12 +1,12 @@
 {
-  "data_build": "20261211-1106",
-  "last_refreshed": "11 Dec 2026 \u00b7 11:06 IST",
+  "data_build": "20261211-1153",
+  "last_refreshed": "11 Dec 2026 \u00b7 11:53 IST",
   "refresh_date_title": "11 Dec 2026",
   "delivered_through": "2026-12-10",
   "pendency_all_total": 2038908,
   "pendency_dod_change": 11886,
-  "qaas_delivered_handle": "a98678437d27ae77d5ad397460deaf15",
-  "qaas_delivered_url": "http://fdp.fkinternal.com/query/result/a98678437d27ae77d5ad397460deaf15",
+  "qaas_delivered_handle": "d2c88a22f6caa23c01e21e1a77a9cbe7",
+  "qaas_delivered_url": "http://fdp.fkinternal.com/query/result/d2c88a22f6caa23c01e21e1a77a9cbe7",
   "qaas_pendency_handle": "2cc1728e70ed876166bca10b42fd3a9b",
   "qaas_pendency_url": "http://fdp.fkinternal.com/query/result/2cc1728e70ed876166bca10b42fd3a9b",
   "applied_nl_override_dates": [
@@ -15,6 +15,7 @@
     "2026-12-04",
     "2026-12-05",
     "2026-12-06",
+    "2026-12-09",
     "2026-12-10"
   ]
 }
