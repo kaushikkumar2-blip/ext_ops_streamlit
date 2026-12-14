@@ -262,9 +262,44 @@ def submit_query(session: http_requests.Session, config: dict, sql: str, job_nam
              job_name, submit_url,
              form_fields["sourceName"][1], form_fields["queue"][1], form_fields["rhNodeId"][1])
 
-    resp = session.post(submit_url, files=form_fields, timeout=120)
-    if resp.status_code not in (200, 201, 202):
-        raise RuntimeError(f"[{job_name}] Query submission failed ({resp.status_code}): {resp.text[:800]}")
+    submit_timeout = int(api_cfg.get("submit_timeout_seconds", 300))
+    max_attempts = int(api_cfg.get("submit_max_attempts", 4))
+    retryable = {400, 408, 429, 500, 502, 503, 504}
+    resp = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            resp = session.post(submit_url, files=form_fields, timeout=submit_timeout)
+        except http_requests.RequestException as exc:
+            if attempt >= max_attempts:
+                raise RuntimeError(f"[{job_name}] Query submission failed: {exc}") from exc
+            wait_s = min(30, 5 * attempt)
+            log.warning("[%s] Submit attempt %d/%d error: %s; retry in %ds", job_name, attempt, max_attempts, exc, wait_s)
+            time.sleep(wait_s)
+            continue
+
+        if resp.status_code in (200, 201, 202):
+            break
+
+        body_snip = resp.text[:800]
+        timed_out = "timed out" in body_snip.lower() or "timeout" in body_snip.lower()
+        if resp.status_code in retryable and timed_out and attempt < max_attempts:
+            wait_s = min(45, 10 * attempt)
+            log.warning(
+                "[%s] Submit attempt %d/%d HTTP %s (retryable); retry in %ds — %s",
+                job_name,
+                attempt,
+                max_attempts,
+                resp.status_code,
+                wait_s,
+                body_snip[:200],
+            )
+            time.sleep(wait_s)
+            continue
+
+        raise RuntimeError(f"[{job_name}] Query submission failed ({resp.status_code}): {body_snip}")
+
+    if resp is None or resp.status_code not in (200, 201, 202):
+        raise RuntimeError(f"[{job_name}] Query submission failed after {max_attempts} attempts")
 
     try:
         data = resp.json()

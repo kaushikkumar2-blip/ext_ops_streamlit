@@ -22,6 +22,8 @@ api:
   team_name: "core-logistics-t"
   max_wait_seconds: 900
   poll_interval_seconds: 15
+  submit_timeout_seconds: 300
+  submit_max_attempts: 4
 
 jobs:
   delivered:

@@ -7,6 +7,7 @@ import argparse
 import csv
 import gzip
 import io
+import logging
 import urllib.request
 from collections.abc import Iterator
 from datetime import datetime, timedelta
@@ -14,6 +15,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 IST = ZoneInfo("Asia/Kolkata")
+log = logging.getLogger("rsps")
 BASE_URL = "http://10.24.42.15/RunSheetServiceMigratedRSPS/"
 ZONES = ("South", "North", "West", "East", "Central")
 DELIVERED_STATUSES = frozenset({"delivered", "delivery_update"})
@@ -78,6 +80,7 @@ def ingest_zones(
     base_fields: list[str] | None = None
 
     for zone in ZONES:
+        log.info("RSPS downloading %s %s hour %02d …", zone, day.date(), hour)
         try:
             for fieldnames, row in iter_zone_rows(zone, day, hour, delivery_date_only=delivery_date_only):
                 if base_fields is None:
@@ -86,7 +89,9 @@ def ingest_zones(
                 if tid and tid not in merged:
                     merged[tid] = row
         except Exception as exc:
-            print(f"{zone:8} ERROR {exc}")
+            log.error("RSPS %s failed: %s", zone, exc)
+        else:
+            log.info("RSPS %s done (%d rows so far in union)", zone, len(merged))
 
     return merged, base_fields
 

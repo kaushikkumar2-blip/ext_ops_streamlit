@@ -113,6 +113,7 @@ def nl_forward_rsps_by_date(
     counts: dict[str, int] = {}
     for d in iter_dates_inclusive(start, end):
         day_dt = datetime(d.year, d.month, d.day, tzinfo=IST)
+        log.info("RSPS NL forward starting %s (5 zones × ~large gzip; often 5–15 min/day)", d.isoformat())
         try:
             n = count_distinct_delivered(day_dt, hour, delivery_date_only=delivery_date_only)
             counts[d.isoformat()] = n
