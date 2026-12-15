@@ -52,9 +52,11 @@ def load_dashboard_data(
     dod_path = ROOT_DIR / cfg.get("paths", {}).get("dod_csv", "data/ext_pendency_dod_daily.csv")
     meta_path = ROOT_DIR / cfg.get("paths", {}).get("metadata_json", "data/metadata.json")
 
+    from delivered_data import ensure_delivered_schema
+
     delivered_df = pd.read_csv(deliv_path) if deliv_path.exists() else pd.DataFrame()
     if not delivered_df.empty:
-        delivered_df["reporting_date"] = pd.to_datetime(delivered_df["reporting_date"]).dt.strftime("%Y-%m-%d")
+        delivered_df = ensure_delivered_schema(delivered_df)
 
     pendency_df = pd.read_csv(pend_path) if pend_path.exists() else pd.DataFrame()
     dod_df = pd.read_csv(dod_path) if dod_path.exists() else pd.DataFrame()

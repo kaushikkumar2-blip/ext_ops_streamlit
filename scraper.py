@@ -32,6 +32,8 @@ import pandas as pd
 import requests as http_requests
 import yaml
 
+from delivered_data import ensure_delivered_schema, write_delivered_csv
+
 try:
     from dotenv import load_dotenv
     load_dotenv()
@@ -445,8 +447,7 @@ def apply_nl_overrides(delivered_csv: Path, overrides: dict[str, int]) -> list[s
     if not overrides:
         return []
 
-    df = pd.read_csv(delivered_csv)
-    df["reporting_date"] = pd.to_datetime(df["reporting_date"]).dt.strftime("%Y-%m-%d")
+    df = ensure_delivered_schema(pd.read_csv(delivered_csv))
 
     applied_dates: list[str] = []
     for dt_str, combined_val in overrides.items():
@@ -459,7 +460,7 @@ def apply_nl_overrides(delivered_csv: Path, overrides: dict[str, int]) -> list[s
             applied_dates.append(str(dt_str))
             log.info("Applied NL forward override on %s: %d -> %d", dt_str, old_val, int(combined_val))
 
-    df.to_csv(delivered_csv, index=False)
+    write_delivered_csv(delivered_csv, df)
     return applied_dates
 
 
@@ -532,7 +533,7 @@ def write_metadata_and_archive(
     last_refreshed = now_ist.strftime("%d %b %Y · %H:%M IST")
     date_tag = now_ist.strftime("%Y%m%d")
 
-    deliv_df = pd.read_csv(delivered_csv)
+    deliv_df = ensure_delivered_schema(pd.read_csv(delivered_csv))
     delivered_through = str(pd.to_datetime(deliv_df["reporting_date"]).max().strftime("%Y-%m-%d"))
 
     archive_dir = ROOT_DIR / config.get("paths", {}).get("archive_dir", "data/archive")

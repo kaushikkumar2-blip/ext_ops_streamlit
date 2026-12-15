@@ -29,6 +29,12 @@ import pandas as pd
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
+from delivered_data import (  # noqa: E402
+    DELIVERED_COLUMNS,
+    ensure_delivered_schema,
+    max_reporting_date_from_csv,
+    write_delivered_csv,
+)
 from scraper import (  # noqa: E402
     apply_nl_overrides,
     build_api_session,
@@ -68,12 +74,7 @@ def date_to_key(d: date) -> int:
 
 
 def max_reporting_date(csv_path: Path) -> date | None:
-    if not csv_path.exists():
-        return None
-    df = pd.read_csv(csv_path, usecols=["reporting_date"])
-    if df.empty:
-        return None
-    return pd.to_datetime(df["reporting_date"]).max().date()
+    return max_reporting_date_from_csv(csv_path)
 
 
 def iter_dates_inclusive(start: date, end: date):
@@ -125,8 +126,7 @@ def nl_forward_rsps_by_date(
 
 
 def apply_rsps_nl_forward(chunk: pd.DataFrame, rsps: dict[str, int]) -> pd.DataFrame:
-    out = chunk.copy()
-    out["reporting_date"] = pd.to_datetime(out["reporting_date"]).dt.strftime("%Y-%m-%d")
+    out = ensure_delivered_schema(chunk)
     for dt_str, val in rsps.items():
         mask = (out["supply_chain_type"].astype(str).str.upper() == "NL") & (
             out["reporting_date"] == dt_str
@@ -144,9 +144,10 @@ def merge_delivered_csv(
 ) -> pd.DataFrame:
     window_key = date_to_key(window_start)
     if existing_path.exists():
-        base = pd.read_csv(existing_path)
+        base = ensure_delivered_schema(pd.read_csv(existing_path))
     else:
-        base = pd.DataFrame(columns=new_rows.columns)
+        base = pd.DataFrame(columns=DELIVERED_COLUMNS)
+    new_rows = ensure_delivered_schema(new_rows)
 
     new_keys = set(new_rows["reporting_date_key"].astype(int).unique())
     if not base.empty:
@@ -245,7 +246,7 @@ def main() -> int:
 
             merged = merge_delivered_csv(delivered_csv, chunk, window_start=window_start)
             delivered_csv.parent.mkdir(parents=True, exist_ok=True)
-            merged.to_csv(delivered_csv, index=False)
+            write_delivered_csv(delivered_csv, merged)
             log.info("Wrote %s (%d rows)", delivered_csv.relative_to(ROOT_DIR), len(merged))
 
             shutil.move(str(pendency_path), str(pendency_csv))

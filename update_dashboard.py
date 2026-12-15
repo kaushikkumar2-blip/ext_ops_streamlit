@@ -35,6 +35,7 @@ ROOT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT_DIR))
 sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
+from delivered_data import write_delivered_csv  # noqa: E402
 from scraper import (  # noqa: E402
     IST,
     apply_nl_overrides,
@@ -183,7 +184,7 @@ def run_default(args: argparse.Namespace) -> int:
                     chunk = idr.apply_rsps_nl_forward(chunk, rsps)
                 merged = idr.merge_delivered_csv(delivered_csv, chunk, window_start=window_start)
                 delivered_csv.parent.mkdir(parents=True, exist_ok=True)
-                merged.to_csv(delivered_csv, index=False)
+                write_delivered_csv(delivered_csv, merged)
                 log.info("Delivered CSV -> %s (%d rows)", delivered_csv.relative_to(ROOT_DIR), len(merged))
 
         push = args.push or config.get("github", {}).get("enabled", False)

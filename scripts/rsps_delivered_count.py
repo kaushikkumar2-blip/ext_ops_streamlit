@@ -8,7 +8,11 @@ import csv
 import gzip
 import io
 import logging
+import sys
 import urllib.request
+
+# ponytail: RSPS rows can exceed default 128KiB csv field limit
+csv.field_size_limit(min(sys.maxsize, 2**31 - 1))
 from collections.abc import Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
