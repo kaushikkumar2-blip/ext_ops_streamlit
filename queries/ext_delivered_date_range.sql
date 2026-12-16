@@ -29,20 +29,20 @@ nl_fwd_del AS (
           BETWEEN {start_key} AND {end_key}
     GROUP BY shipment_delivered_at_date_key
 ),
--- NL RTO to seller: FM return-request histories (dispatched_to_seller) + tracking-id client filter
+-- NL RTO to seller: FM return-request histories (returned_to_seller) + tracking-id client filter
 nl_rto_del AS (
     WITH bounds AS (
         SELECT
             {start_key} AS start_key,
             {end_key} AS end_key
     ),
-    dispatched AS (
+    returned AS (
         SELECT
             data.returnRequest_id AS return_request_id,
             CAST(FORMAT_DATETIME('%Y%m%d', data.updatedAt) AS INT64) AS reporting_date_key
         FROM bigfoot_snapshot.dart_wsr_scp_ekl_firstmilereturnrequesthistories_1_view_total
         CROSS JOIN bounds b
-        WHERE data.newStatus = 'dispatched_to_seller'
+        WHERE data.newStatus = 'returned_to_seller'
           AND CAST(FORMAT_DATETIME('%Y%m%d', data.updatedAt) AS INT64) BETWEEN b.start_key AND b.end_key
         GROUP BY data.returnRequest_id, reporting_date_key
     ),
@@ -55,17 +55,17 @@ nl_rto_del AS (
         GROUP BY data.id
     )
     SELECT
-        d.reporting_date_key,
+        r.reporting_date_key,
         COUNT(DISTINCT f.return_tracking_id) AS rto_delivered_count
-    FROM dispatched d
-    INNER JOIN fm_req f ON d.return_request_id = f.return_request_id
-    WHERE UPPER(CAST(f.return_type AS STRING)) = 'RTO'
+    FROM returned r
+    INNER JOIN fm_req f ON r.return_request_id = f.return_request_id
+    WHERE UPPER(CAST(f.return_type AS STRING)) IN ('RTO', 'R3PL', 'RVP')
       AND SUBSTR(f.return_tracking_id, 1, 3) NOT IN (
           'Non', 'FA', 'WSR', 'MYN', 'MYS', 'FKW', 'FKH', 'MYE',
           'MP_', 'SF2', 'SF4', 'SF6', 'SF7', 'FMP', 'FKM'
       )
       AND NOT REGEXP_CONTAINS(SUBSTR(f.return_tracking_id, 1, 3), r'^[0-9]+$')
-    GROUP BY d.reporting_date_key
+    GROUP BY r.reporting_date_key
 ),
 large_ph_in AS (
     SELECT

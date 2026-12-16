@@ -3,7 +3,7 @@
 Single entrypoint to refresh the EXT ops Streamlit dashboard.
 
 Sources (default run):
-  • FDP QaaS — NL/Large PH-in, NL RTO (FM dispatched_to_seller), Large FWD/RTO
+  • FDP QaaS — NL/Large PH-in, NL RTO (FM returned_to_seller), Large FWD/RTO
   • RSPS — NL forward delivered (EOD hour 23)
   • FDP QaaS — open pendency pivot (always refreshed)
   • config.yaml — NL forward manual overrides
