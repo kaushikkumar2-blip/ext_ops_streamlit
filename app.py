@@ -215,14 +215,14 @@ def main() -> None:
     st.title(f"EXT operations — {refresh_title_date} refresh")
     st.caption(
         "Ekart Externalisation (EXT) Ops Canvas · Non-Large + Large rolling 30d PH-in / Delivered / RTO · "
-        "Open Pendency Pivot (Sep–Dec intake) · Run-over-Run Cohort DoD"
+        "Open Pendency Pivot (Oct–Dec intake) · Run-over-Run Cohort DoD"
     )
 
     # ── Main Views (Matching Playbook Section 1) ──────────────────────────────
     tab_deliv, tab_pend, tab_dod, tab_sql = st.tabs(
         [
             "🚚 Delivered Volumes (30d)",
-            "📊 Open Pendency Pivot (Sep–Dec)",
+            "📊 Open Pendency Pivot (Oct–Dec)",
             "📈 Day-on-Day Cohort Total",
             "🧾 Canonical SQL & Definitions",
         ]

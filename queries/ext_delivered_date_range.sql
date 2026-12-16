@@ -77,16 +77,17 @@ nl_rto_del AS (
       AND NOT REGEXP_CONTAINS(SUBSTR(f.return_tracking_id, 1, 3), r'^[0-9]+$')
     GROUP BY r.reporting_date_key
 ),
+-- Large PH-in: ph_in_date_key, FSD vendors, Forward/RTO/RVP (no created_at window)
 large_ph_in AS (
     SELECT
-        final_ph_in_date_key AS reporting_date_key,
+        ph_in_date_key AS reporting_date_key,
         COUNT(DISTINCT tracking_id) AS ph_in_count
     FROM bigfoot_external_neo.scp_fsgde_ns__e2e_shipping_l0_scala_fact
-    WHERE merchant_code NOT IN ('Non-FA','FA','WSR','MYN','MYS','FKW','FKH','MYE','MP_FBF_SELLER','MP_NON_FBF_SELLER','SF2','SF3','SF4')
-      AND LOWER(ekl_shipment_type) NOT IN ('rvp')
-      AND final_ph_in_date_key
-          BETWEEN {start_key} AND {end_key}
-    GROUP BY final_ph_in_date_key
+    WHERE vendor_code IN ('FSD_LARGE','FSD_LARGE_COD','Flipkartlogistics_Large_Reverse','FSD')
+      AND merchant_code NOT IN ('FKMP','MLA')
+      AND LOWER(ekl_shipment_type) IN ('forward','rto','rvp')
+      AND ph_in_date_key BETWEEN {start_key} AND {end_key}
+    GROUP BY ph_in_date_key
 ),
 large_fwd_del AS (
     SELECT
