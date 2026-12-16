@@ -249,10 +249,10 @@ def main() -> None:
             else:
                 st.info("No delivered data found.")
 
-    # View 2: Open Pendency Pivot (Sep-Dec + All)
+    # View 2: Open Pendency Pivot (Oct-Dec + All)
     with tab_pend:
         st.subheader("Open Pendency Pivot (`Final_Status` × Intake Month)")
-        st.caption("Intake cohort: `2026-09-01` → yesterday IST (`Asia/Kolkata`). Carrier `FSD` or type `rvp`.")
+        st.caption("Intake cohort: `2026-10-01` → yesterday IST (`Asia/Kolkata`). Carrier `FSD` or type `rvp`.")
 
         if pendency_df.empty:
             st.warning("No pendency pivot CSV loaded yet.")
@@ -268,7 +268,7 @@ def main() -> None:
                 kpi_cols[idx].metric(
                     label=f"{label} (All)" if label != "All" else "TOTAL OPEN PENDENCY",
                     value=f"{val:,}",
-                    delta=f"{share:.1f}% of cohort" if label != "All" else f"Sep–Dec Cohort",
+                    delta=f"{share:.1f}% of cohort" if label != "All" else f"Oct–Dec Cohort",
                     delta_color="off",
                 )
 
@@ -351,7 +351,7 @@ def main() -> None:
             ### Metric & Exclusion Guardrails
             - **Merchant / Seller Exclusions (Both Chains):** `Non-FA, FA, WSR, MYN, MYS, FKW, FKH, MYE, MP_FBF_SELLER, MP_NON_FBF_SELLER, SF2, SF3, SF4` (plus `SF6, SF7` on `lastmile_tasklist_base_fact`).
             - **Timezone:** `Asia/Kolkata` (`IST`) everywhere; `D-1` = `DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)`.
-            - **Pendency Cohort:** `20260901` → yesterday IST; open statuses `Open`, `Open-RTO`, `rejected_by_seller`, `Open RVP`.
+            - **Pendency Cohort:** `20261001` → yesterday IST (Sep closed); open statuses `Open`, `Open-RTO`, `rejected_by_seller`, `Open RVP`.
             """
         )
         c_sql1, c_sql2 = st.columns(2)

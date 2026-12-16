@@ -8,17 +8,26 @@ WITH date_spine AS (
           BETWEEN CAST(FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 30 DAY)) AS INT64)
               AND CAST(FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)) AS INT64)
 ),
+-- NL PH-in incl. RVP (RVP anchored on pickup-completed date, as in pendency intake)
 nl_ph_in AS (
     SELECT
-        shipment_received_at_origin_date_key AS reporting_date_key,
+        intake_date_key AS reporting_date_key,
         COUNT(DISTINCT vendor_tracking_id) AS ph_in_count
-    FROM bigfoot_external_neo.scp_fsgde_ns__externalisation_l1_scala_fact
-    WHERE seller_type NOT IN ('Non-FA','FA','WSR','MYN','MYS','FKW','FKH','MYE','MP_FBF_SELLER','MP_NON_FBF_SELLER','SF2','SF3','SF4')
-      AND LOWER(ekl_shipment_type) NOT IN ('rvp')
-      AND shipment_received_at_origin_date_key
-          BETWEEN CAST(FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 30 DAY)) AS INT64)
-              AND CAST(FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)) AS INT64)
-    GROUP BY shipment_received_at_origin_date_key
+    FROM (
+        SELECT
+            vendor_tracking_id,
+            CASE
+            WHEN LOWER(ekl_shipment_type) = 'rvp' THEN COALESCE(
+                CAST(FORMAT_DATE('%Y%m%d', DATE(COALESCE(rvp_pickup_completed_datetime_new, rvp_pickup_completed_datetime))) AS INT64),
+                NULLIF(first_mh_tc_receive_date_key, 0)
+            )
+            ELSE NULLIF(shipment_received_at_origin_date_key, 0)
+        END AS intake_date_key
+        FROM bigfoot_external_neo.scp_fsgde_ns__externalisation_l1_scala_fact
+        WHERE seller_type NOT IN ('Non-FA','FA','WSR','MYN','MYS','FKW','FKH','MYE','MP_FBF_SELLER','MP_NON_FBF_SELLER','SF2','SF3','SF4')
+    )
+    WHERE intake_date_key BETWEEN CAST(FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 30 DAY)) AS INT64) AND CAST(FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)) AS INT64)
+    GROUP BY intake_date_key
 ),
 nl_fwd_del AS (
     SELECT

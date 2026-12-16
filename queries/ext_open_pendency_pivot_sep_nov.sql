@@ -1,7 +1,7 @@
--- EXT Open Pendency Pivoted (intake from 2026-09-01 through yesterday IST, PH-in / RVP pickup)
+-- EXT Open Pendency Pivoted (intake from 2026-10-01 through yesterday (Sep closed) IST, PH-in / RVP pickup)
 WITH bounds AS (
   SELECT
-    20260901 AS start_key,
+    20261001 AS start_key,
     CAST(
       FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY))
       AS INT64
@@ -19,7 +19,7 @@ nl_deliv AS (
     MAX(NULLIF(shipment_delivered_at_date_key, 0)) AS delivered_date_key
   FROM bigfoot_external_neo.scp_ekl__externalisation_history_l0_hive_fact
   WHERE seller_type NOT IN (SELECT typ FROM ext_excl)
-    AND shipment_delivered_at_date_key >= 20260901
+    AND shipment_delivered_at_date_key >= 20261001
   GROUP BY 1
 ),
 base_ship AS (
@@ -83,7 +83,6 @@ open_pendency AS (
 pivoted AS (
   SELECT
     Final_Status,
-    COUNT(DISTINCT IF(intake_ym = 202609, vendor_tracking_id, NULL)) AS September,
     COUNT(DISTINCT IF(intake_ym = 202610, vendor_tracking_id, NULL)) AS October,
     COUNT(DISTINCT IF(intake_ym = 202611, vendor_tracking_id, NULL)) AS November,
     COUNT(DISTINCT IF(intake_ym = 202612, vendor_tracking_id, NULL)) AS December,
@@ -93,14 +92,13 @@ pivoted AS (
   UNION ALL
   SELECT
     'All' AS Final_Status,
-    COUNT(DISTINCT IF(intake_ym = 202609, vendor_tracking_id, NULL)) AS September,
     COUNT(DISTINCT IF(intake_ym = 202610, vendor_tracking_id, NULL)) AS October,
     COUNT(DISTINCT IF(intake_ym = 202611, vendor_tracking_id, NULL)) AS November,
     COUNT(DISTINCT IF(intake_ym = 202612, vendor_tracking_id, NULL)) AS December,
     COUNT(DISTINCT vendor_tracking_id) AS `All`
   FROM open_pendency
 )
-SELECT Final_Status, September, October, November, December, `All`
+SELECT Final_Status, October, November, December, `All`
 FROM pivoted
 ORDER BY
   CASE Final_Status
